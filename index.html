@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071b3d">
+  <title>Métro Paris – Le Voyage Secret</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <header>
+    <button id="logo" class="brand" aria-label="Torna all'inizio"><span>M</span><b>Métro Paris</b></button>
+    <div class="hud" id="hud"><span id="playerHud">Esploratore</span><div id="letterHud" aria-label="Lettere conquistate"></div></div>
+    <div class="controls"><button id="voiceBtn" aria-pressed="true">🗣 <span>Voce</span></button><button id="soundBtn" aria-pressed="true">♫ <span>Suoni</span></button><button id="fullBtn">⛶ <span>Schermo intero</span></button></div>
+  </header>
+
+  <main>
+    <section class="screen hero active" data-screen="hero">
+      <div class="hero-shade"></div><div class="route-glow" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <span class="kicker">LINEA SEGRETA · OPEN DAY DI FRANCESE</span>
+        <h1>Métro Paris<em>Le Voyage Secret</em></h1>
+        <p>Cinque stazioni, cinque giochi e un codice da ricostruire per raggiungere la Torre Eiffel.</p>
+        <button id="enterBtn" class="primary big">Entra nella metropolitana <b>›</b></button>
+        <small>Non serve conoscere il francese: Éloïse ti insegnerà le parole necessarie.</small>
+      </div>
+      <div class="live-badge"><i></i> PROCHAINE STATION: L’AVVENTURA</div>
+    </section>
+
+    <section class="screen ticket-screen" data-screen="ticket">
+      <div class="ticket-wrap">
+        <div class="guide-card"><img src="assets/hero.webp" alt="Éloïse, guida del viaggio"><div><b>ÉLOÏSE</b><span>La tua guida a Parigi</span></div></div>
+        <div class="ticket-form"><span class="kicker">IL TUO VIAGGIO COMINCIA QUI</span><h2>Come ti chiami?</h2><p>Il nome comparirà sul biglietto e sulla carta Métro Paris Explorer.</p><label>Nome dell’esploratore<input id="playerName" maxlength="18" autocomplete="name" placeholder="Scrivi il tuo nome"></label><button id="createTicket" class="primary" disabled>Crea il mio biglietto</button></div>
+      </div>
+    </section>
+
+    <section class="screen map-screen" data-screen="map">
+      <div class="map-card">
+        <div class="map-heading"><div><span class="kicker">LINEA OPEN DAY</span><h2>La linea segreta di Parigi</h2></div><div class="ticket-mini"><small>VOYAGEUR</small><b id="mapName"></b><span>PARIS · 2026</span></div></div>
+        <div id="metroLine" class="metro-line"></div>
+        <div class="map-bottom"><p id="mapMessage">Le stazioni si sbloccheranno una alla volta.</p><button id="travelBtn" class="primary">Sali sul treno</button></div>
+      </div>
+    </section>
+
+    <section class="screen game-screen" data-screen="game">
+      <div class="station-top"><div><span id="stationNumber">STAZIONE 1 DI 5</span><h2 id="stationName">Gare du Nord</h2></div><div class="station-score"><small>BIGLIETTI D’ORO</small><b id="goldScore">0</b><span>/5</span></div></div>
+      <div id="gameArea" class="game-area"></div>
+    </section>
+
+    <section class="screen code-screen" data-screen="code">
+      <div class="code-card"><span class="kicker">CAPOLINEA SEGRETO</span><h2>Ricostruisci il codice</h2><p>Usa le cinque lettere conquistate per indicare la destinazione finale.</p><div id="codeSlots" class="code-slots"></div><div id="codePool" class="code-pool"></div><p id="codeFeedback" aria-live="polite"></p></div>
+    </section>
+
+    <section class="screen finale" data-screen="finale">
+      <div id="confetti" aria-hidden="true"></div><div class="finale-shade"></div>
+      <div class="pass-card-wrap"><span class="kicker">DESTINAZIONE RAGGIUNTA</span><h2 id="finalTitle">Bienvenue à Paris!</h2><p id="finalMessage"></p><canvas id="metroPass" width="1200" height="720" aria-label="Carta Métro Paris Explorer"></canvas><div class="final-actions"><div class="qr"><img id="qrCode" alt="QR code della carta"><span>Inquadra per aprire<br>la tua carta personale</span></div><button id="downloadPass" class="primary">⬇ Scarica la carta</button><button id="restartBtn">↻ Nuovo viaggio</button></div></div>
+    </section>
+  </main>
+
+  <div id="travelOverlay" class="travel-overlay" aria-hidden="true"><div class="travel-window"><span>PROCHAINE STATION</span><h2 id="nextStation"></h2><div class="travel-line"><i></i></div></div></div>
+  <div id="rewardModal" class="modal" aria-hidden="true"><div class="modal-card"><span class="kicker">STAZIONE COMPLETATA</span><div id="rewardLetter" class="reward-letter">P</div><h2 id="rewardTitle">Lettera conquistata!</h2><p id="rewardText"></p><button id="continueBtn" class="primary">Continua il viaggio</button></div></div>
+  <div id="guideVoice" aria-live="polite"><div class="guide-face">É</div><span>Éloïse ti parla…</span></div>
+  <div id="toast" aria-live="polite"></div>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
