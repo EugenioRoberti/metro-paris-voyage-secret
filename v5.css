@@ -1,0 +1,68 @@
+.direction-intro {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(150px, 210px));
+  gap: 14px;
+  margin: 14px 0 20px;
+}
+
+.direction-intro button {
+  padding: 18px;
+  border: 2px solid #477fbd;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #123d72, #071d3f);
+  color: #fff;
+  box-shadow: 0 14px 30px #0007;
+  transition: .25s;
+}
+
+.direction-intro button:hover { transform: translateY(-6px); border-color: #ffd36b; box-shadow: 0 18px 38px #0009, 0 0 24px #ffd36b55; }
+.direction-intro i { display: block; color: #ffd36b; font: 900 3rem/1 sans-serif; font-style: normal; }
+.direction-intro b { display: block; margin-top: 8px; font-size: 1.05rem; }
+
+.direction-challenge { overflow: hidden; }
+.direction-challenge h3 { margin-bottom: 4px; }
+.direction-prompt { display: flex; align-items: center; gap: 12px; margin: 5px 0 12px; padding: 6px 15px 6px 6px; border: 1px solid #fff3; border-radius: 999px; background: #ffffff10; }
+.direction-prompt button { width: 52px; height: 52px; border: 2px solid #ffd36b; border-radius: 50%; background: #e43b4f; color: #fff; font-size: 1.3rem; box-shadow: 0 0 24px #e43b4f88; }
+.direction-prompt span { color: #dbe8fb; font-weight: 900; }
+
+.route-scene {
+  position: relative;
+  width: min(940px, 94vw);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 6px solid #fff8e9;
+  border-radius: 22px;
+  background: #071d3f;
+  box-shadow: 0 25px 70px #000c, 0 0 0 3px #1769aa;
+}
+
+.route-scene > img { width: 100%; height: 100%; object-fit: cover; transition: .85s cubic-bezier(.2,.8,.2,1); }
+.route-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, #03142b88, transparent 40%); }
+.route-controls { position: absolute; z-index: 3; inset: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; padding: 0 5% 10%; gap: 8%; }
+.route-controls button { display: grid; place-items: center; width: clamp(62px, 8vw, 92px); height: clamp(62px, 8vw, 92px); margin: auto; border: 4px solid #fff; border-radius: 50%; background: #0c4e8bd9; color: #fff; box-shadow: 0 8px 25px #000b, 0 0 0 7px #0c4e8b88; backdrop-filter: blur(7px); transition: .25s; }
+.route-controls button:hover { transform: scale(1.13) translateY(-6px); background: #e43b4f; box-shadow: 0 10px 35px #000b, 0 0 35px #ffd36b; }
+.route-controls i { font: 900 clamp(2.2rem, 5vw, 4rem)/1 sans-serif; font-style: normal; }
+.route-progress { position: absolute; z-index: 4; left: 50%; top: 14px; display: flex; gap: 8px; transform: translateX(-50%); padding: 7px 10px; border-radius: 999px; background: #06172acc; }
+.route-progress i { width: 30px; height: 6px; border-radius: 99px; background: #ffffff45; }
+.route-progress i.done { background: #32df9c; }
+.route-progress i.current { background: #ffd36b; box-shadow: 0 0 12px #ffd36b; }
+
+.route-scene.moving .route-controls { opacity: 0; transition: .2s; }
+.route-scene.moving > img { filter: brightness(1.35) saturate(1.25); }
+.route-scene.move-left > img { transform: scale(1.65) translate(20%, -3%); transform-origin: left center; }
+.route-scene.move-right > img { transform: scale(1.65) translate(-20%, -3%); transform-origin: right center; }
+.route-scene.move-straight > img { transform: scale(1.8) translateY(3%); transform-origin: center center; }
+.route-scene.wrong-turn { animation: corridorError .5s; box-shadow: 0 0 0 7px #e43b4f, 0 0 55px #e43b4fcc; }
+
+@keyframes corridorError { 25%,75% { transform: translateX(-10px); } 50% { transform: translateX(10px); } }
+
+@media (max-width: 760px) {
+  .direction-intro { grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+  .direction-intro button { min-width: 0; padding: 10px 4px; }
+  .direction-intro i { font-size: 2.2rem; }
+  .direction-intro b { font-size: .73rem; }
+  .route-scene { width: 100%; border-width: 4px; }
+  .route-controls { padding-bottom: 6%; gap: 5%; }
+  .route-controls button { border-width: 2px; box-shadow: 0 5px 15px #000b, 0 0 0 4px #0c4e8b88; }
+  .direction-prompt { margin-bottom: 8px; }
+}
