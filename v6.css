@@ -1,0 +1,161 @@
+.puzzle-grid.six-pieces {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.puzzle-grid.six-pieces .puzzle-piece { background-size: 300% 200%; }
+
+.arrival-screen {
+  position: absolute;
+  align-items: stretch;
+  justify-content: stretch;
+  background: #020b1c;
+  isolation: isolate;
+}
+
+.arrival-stage { position: absolute; inset: 0; overflow: hidden; }
+.arrival-stage > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(1.05) contrast(1.03);
+  transform: scale(1.1);
+  animation: arrivalCamera 6s cubic-bezier(.2,.8,.2,1) forwards;
+}
+
+.arrival-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg,#020b1ca8 0,transparent 35%),radial-gradient(circle at 50% 40%,transparent 35%,#020b1c55 100%);
+  pointer-events: none;
+}
+
+.arrival-glow {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: radial-gradient(circle at 50% 37%,#fff5b966 0,transparent 30%);
+  mix-blend-mode: screen;
+  animation: arrivalGlow 1.8s 1.1s ease-out both;
+}
+
+.arrival-sign {
+  position: absolute;
+  z-index: 4;
+  top: 24%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px,2vw,24px);
+  min-width: min(660px,78vw);
+  padding: clamp(13px,2vw,20px) clamp(22px,3vw,38px);
+  border: clamp(5px,.7vw,9px) solid #f9f1dc;
+  border-radius: 12px;
+  background: linear-gradient(180deg,#0d4f91,#082f65);
+  box-shadow: 0 20px 55px #000b,0 0 0 4px #082a59,0 0 55px #ffd36b99;
+  opacity: 0;
+  transform: translate(-50%,-50%) scale(.6);
+  animation: signReveal 1s 1.35s cubic-bezier(.2,1.35,.35,1) forwards;
+}
+
+.arrival-sign > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: clamp(58px,8vw,95px);
+  aspect-ratio: 1;
+  border: clamp(4px,.5vw,7px) solid #fff;
+  border-radius: 50%;
+  background: #1466ad;
+  color: #fff;
+  font: 900 clamp(2rem,4.7vw,4.2rem)/1 Arial,sans-serif;
+  box-shadow: 0 0 0 7px #e43b4f;
+}
+
+.arrival-sign div { flex: 1; text-align: center; }
+.arrival-sign b {
+  display: block;
+  color: #fff;
+  font: 900 clamp(2.6rem,6.8vw,6.4rem)/.82 Arial,sans-serif;
+  letter-spacing: .11em;
+  text-indent: .11em;
+  text-shadow: 0 4px 14px #0007;
+}
+.arrival-sign small { display: block; margin-top: 9px; color: #ffd36b; font-size: clamp(.55rem,1.2vw,.9rem); font-weight: 900; letter-spacing: .24em; }
+
+.arrival-copy {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 4.5vh;
+  width: min(900px,92vw);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%,35px);
+  animation: copyReveal .8s 2.45s ease-out forwards;
+}
+.arrival-copy span { color: #ffd36b; font-size: clamp(.65rem,1.4vw,.95rem); font-weight: 900; letter-spacing: .3em; }
+.arrival-copy h2 { margin: 4px 0; font: 800 clamp(2.6rem,6vw,6rem)/.95 "Playfair Display",serif; text-shadow: 0 6px 25px #000; }
+
+.arrival-door {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  bottom: 0;
+  width: 50.2%;
+  background: linear-gradient(90deg,#101820,#43505c 12%,#a7b0b5 16%,#303a43 20%,#65717a 84%,#18222b 89%,#080d12);
+  box-shadow: inset 0 0 0 4px #0009,inset 0 0 45px #000b;
+}
+.arrival-door::after { content: ""; position: absolute; top: 11%; bottom: 11%; width: 27%; border: 8px solid #161e24; background: linear-gradient(#071a2ddb,#0e4b7acc),url(assets/tunnel.webp) center/cover; box-shadow: inset 0 0 30px #000; }
+.arrival-door-left { left: 0; animation: doorLeft 1.45s .2s cubic-bezier(.7,0,.2,1) forwards; }
+.arrival-door-left::after { right: 12%; }
+.arrival-door-right { right: 0; animation: doorRight 1.45s .2s cubic-bezier(.7,0,.2,1) forwards; }
+.arrival-door-right::after { left: 12%; }
+
+#arrivalSparks i { position: absolute; z-index: 5; top: -20px; left: var(--x); width: var(--size); height: calc(var(--size)*1.8); border-radius: 2px; background: var(--c); opacity: 0; animation: arrivalSpark 3.8s var(--delay) ease-in forwards; }
+
+@keyframes doorLeft { to { transform: translateX(-101%); } }
+@keyframes doorRight { to { transform: translateX(101%); } }
+@keyframes arrivalCamera { to { transform: scale(1); } }
+@keyframes arrivalGlow { 0% { opacity:0; transform:scale(.45); } 45% { opacity:1; } 100% { opacity:.3; transform:scale(1.3); } }
+@keyframes signReveal { to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+@keyframes copyReveal { to { opacity:1; transform:translate(-50%,0); } }
+@keyframes arrivalSpark { 0% { opacity:0; transform:translateY(-20px) rotate(0); } 12% { opacity:1; } 100% { opacity:.2; transform:translate(var(--drift),105vh) rotate(720deg); } }
+
+.pass-card-wrap { width: min(760px,58vw); margin-left: 3vw; }
+.pass-card-wrap h2 { margin: 4px 0; font-size: clamp(1.65rem,3.8vw,3.75rem); line-height: 1; white-space: nowrap; }
+.pass-card-wrap h2.long-name { font-size: clamp(1.35rem,3.25vw,3.2rem); }
+.pass-card-wrap > p { margin: 5px 0; }
+.pass-card-wrap canvas { width: min(575px,100%); margin: 8px 0; }
+.final-actions { gap: 7px; flex-wrap: nowrap; }
+.final-actions > button { padding: 10px 14px; white-space: nowrap; }
+.qr img { width: 64px; height: 64px; }
+
+@media (max-width:760px) {
+  .arrival-stage > img { object-position: 54% center; }
+  .arrival-sign { top: 29%; min-width: 88vw; padding: 11px 16px; }
+  .arrival-sign small { letter-spacing: .14em; }
+  .arrival-copy { bottom: 8vh; }
+  .arrival-copy h2 { font-size: clamp(2.2rem,11vw,4rem); }
+  .pass-card-wrap { width: 94vw; margin: 10px auto; }
+  .pass-card-wrap h2 { font-size: clamp(1.05rem,5.6vw,2.1rem); }
+  .pass-card-wrap h2.long-name { font-size: clamp(.92rem,4.8vw,1.8rem); }
+  .pass-card-wrap canvas { width: min(520px,100%); margin: 6px auto; }
+  .final-actions { flex-wrap: wrap; }
+  .final-actions > button { padding: 9px 12px; }
+  .qr img { width: 58px; height: 58px; }
+}
+
+@media (max-height:720px) and (min-width:761px) {
+  .pass-card-wrap h2 { font-size: clamp(1.4rem,3.2vw,3rem); }
+  .pass-card-wrap canvas { width: min(490px,100%); }
+  .qr img { width: 54px; height: 54px; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .arrival-door-left { transform: translateX(-101%); }
+  .arrival-door-right { transform: translateX(101%); }
+  .arrival-door,.arrival-stage > img,.arrival-sign,.arrival-copy,.arrival-glow,#arrivalSparks i { animation-duration:.01ms!important; animation-delay:0ms!important; }
+}

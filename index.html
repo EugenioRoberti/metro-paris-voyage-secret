@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="v3.css?v=3">
   <link rel="stylesheet" href="v4.css?v=4">
   <link rel="stylesheet" href="v5.css?v=5">
+  <link rel="stylesheet" href="v6.css?v=6">
 </head>
 <body>
   <header>
@@ -56,6 +57,18 @@
       <div class="code-card"><span class="kicker">INDOVINELLO FINALE</span><h2>Scopri la parola nascosta</h2><div class="final-riddle">Sono la capitale della Francia.<br>Ho una torre famosa e il mio nome ha cinque lettere.<br><b>Chi sono?</b></div><p>Riordina le lettere conquistate durante il viaggio.</p><div id="codeSlots" class="code-slots"></div><div id="codePool" class="code-pool"></div><p id="codeFeedback" aria-live="polite"></p></div>
     </section>
 
+    <section class="screen arrival-screen" data-screen="arrival" aria-label="Arrivo a Parigi">
+      <div class="arrival-stage">
+        <img src="assets/arrival-paris.webp" alt="Stazione della metropolitana di Parigi all'arrivo">
+        <div class="arrival-glow" aria-hidden="true"></div>
+        <div class="arrival-sign"><span>M</span><div><b>PARIS</b><small>DESTINATION FINALE</small></div></div>
+        <div class="arrival-copy"><span>VOYAGE ACCOMPLI</span><h2>Bienvenue à Paris!</h2></div>
+        <div id="arrivalSparks" aria-hidden="true"></div>
+      </div>
+      <div class="arrival-door arrival-door-left" aria-hidden="true"></div>
+      <div class="arrival-door arrival-door-right" aria-hidden="true"></div>
+    </section>
+
     <section class="screen finale" data-screen="finale">
       <div id="confetti" aria-hidden="true"></div><div class="finale-shade"></div>
       <div class="pass-card-wrap"><span class="kicker">DESTINAZIONE RAGGIUNTA</span><h2 id="finalTitle">Bienvenue à Paris!</h2><p id="finalMessage"></p><canvas id="metroPass" width="1200" height="720" aria-label="Carta Métro Paris Explorer"></canvas><div class="final-actions"><div class="qr"><img id="qrCode" alt="QR code della carta"><span>Inquadra per aprire<br>la tua carta personale</span></div><button id="downloadPass" class="primary">⬇ Scarica la carta</button><button id="restartBtn">↻ Nuovo viaggio</button></div></div>
@@ -66,6 +79,6 @@
   <div id="rewardModal" class="modal" aria-hidden="true"><div class="modal-card"><span class="kicker">STAZIONE COMPLETATA</span><div id="rewardLetter" class="reward-letter">P</div><h2 id="rewardTitle">Lettera conquistata!</h2><p id="rewardText"></p><button id="continueBtn" class="primary">Continua il viaggio</button></div></div>
   <div id="guideVoice" aria-live="polite"><div class="guide-face">É</div><span>Éloïse ti parla…</span></div>
   <div id="toast" aria-live="polite"></div>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
