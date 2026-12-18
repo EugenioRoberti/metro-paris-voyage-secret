@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="v4.css?v=4">
   <link rel="stylesheet" href="v5.css?v=5">
   <link rel="stylesheet" href="v6.css?v=6">
+  <link rel="stylesheet" href="v7.css?v=7">
 </head>
 <body>
   <header>
@@ -36,7 +37,7 @@
     <section class="screen ticket-screen" data-screen="ticket">
       <div class="ticket-wrap">
         <div class="guide-card"><img src="assets/hero.webp" alt="Éloïse, guida del viaggio"><div><b>ÉLOÏSE</b><span>La tua guida a Parigi</span></div></div>
-        <div class="ticket-form"><span class="kicker">IL TUO VIAGGIO COMINCIA QUI</span><h2>Come ti chiami?</h2><p>Il nome comparirà sul biglietto e sulla carta Métro Paris Explorer.</p><label>Nome dell’esploratore<input id="playerName" maxlength="18" autocomplete="name" placeholder="Scrivi il tuo nome"></label><button id="createTicket" class="primary" disabled>Crea il mio biglietto</button></div>
+        <div class="ticket-form"><span class="kicker">IL TUO VIAGGIO COMINCIA QUI</span><h2>Come ti chiami?</h2><p>Il nome comparirà sul biglietto e sulla carta Métro Paris Explorer.</p><label for="playerName">Nome dell’esploratore</label><div class="name-field"><input id="playerName" maxlength="18" autocomplete="off" inputmode="none" placeholder="Scrivi il tuo nome"><button type="button" id="openNameKeyboard" aria-label="Apri la tastiera per scrivere il nome" aria-haspopup="dialog" aria-controls="nameKeyboardModal">⌨ Tastiera</button></div><button id="createTicket" class="primary" disabled>Crea il mio biglietto</button></div>
       </div>
     </section>
 
@@ -49,7 +50,7 @@
     </section>
 
     <section class="screen game-screen" data-screen="game">
-      <div class="station-top"><div><span id="stationNumber">STAZIONE 1 DI 5</span><h2 id="stationName">Gare du Nord</h2></div><div class="station-score"><small>BIGLIETTI D’ORO</small><b id="goldScore">0</b><span>/5</span></div></div>
+      <div class="station-top"><div><span id="stationNumber">STAZIONE 1 DI 5</span><h2 id="stationName">Gare du Nord</h2></div></div>
       <div id="gameArea" class="game-area"></div>
     </section>
 
@@ -76,9 +77,23 @@
   </main>
 
   <div id="travelOverlay" class="travel-overlay" aria-hidden="true"><div class="travel-window"><span>PROCHAINE STATION</span><h2 id="nextStation"></h2><div class="travel-line"><i></i></div></div></div>
+  <div id="nameKeyboardModal" class="modal name-keyboard-modal" role="dialog" aria-modal="true" aria-labelledby="nameKeyboardTitle" aria-hidden="true">
+    <div class="modal-card name-keyboard-card" tabindex="-1">
+      <h2 id="nameKeyboardTitle">Come ti chiami?</h2>
+      <p>Tocca le lettere per scrivere il tuo nome.</p>
+      <div class="name-preview" aria-live="polite"><span id="keyboardNameValue" class="empty-name">Il tuo nome</span></div>
+      <div id="nameKeys" class="name-keys" aria-label="Tastiera virtuale"></div>
+      <div class="name-keyboard-actions">
+        <button id="clearName" type="button">Cancella tutto</button>
+        <button id="cancelName" type="button">Annulla</button>
+        <button id="confirmName" class="primary" type="button" disabled>✓ Conferma nome</button>
+      </div>
+      <div id="nameHint" class="name-hint">Inserisci almeno 2 caratteri.</div>
+    </div>
+  </div>
   <div id="rewardModal" class="modal" aria-hidden="true"><div class="modal-card"><span class="kicker">STAZIONE COMPLETATA</span><div id="rewardLetter" class="reward-letter">P</div><h2 id="rewardTitle">Lettera conquistata!</h2><p id="rewardText"></p><button id="continueBtn" class="primary">Continua il viaggio</button></div></div>
   <div id="guideVoice" aria-live="polite"><div class="guide-face">É</div><span>Éloïse ti parla…</span></div>
   <div id="toast" aria-live="polite"></div>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

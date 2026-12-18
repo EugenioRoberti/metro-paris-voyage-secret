@@ -6,7 +6,7 @@ const stations=[
  {name:'Châtelet',game:'Il bistrot delle specialità',letter:'A',intro:'Ascolta l’ordinazione e scegli la specialità francese.'},
  {name:'Trocadéro',game:'Le Couloir Secret',letter:'P',intro:'Segui le indicazioni francesi e trova l’uscita verso la Torre Eiffel.'}
 ];
-const state={name:'',index:0,letters:[],gold:0,perfect:true,voice:true,sound:true};
+const state={name:'',index:0,letters:[],voice:true,sound:true};
 let voices=[],audioCtx,ambientOn=false,travelTimers=[];
 const fx={
  chime:new Audio('assets/station-chime.mp3'),
@@ -31,17 +31,86 @@ function stopFx(name){const a=fx[name];a.pause();a.currentTime=0}
 function startAmbient(){if(!state.sound||ambientOn)return;ambientOn=true;fx.rail.volume=.16;fx.rail.play().catch(()=>{})}
 function stopAmbient(){ambientOn=false;stopFx('rail')}
 function clearTravelAudio(){travelTimers.forEach(clearTimeout);travelTimers=[];['depart','arrive','close','open','chime','applause'].forEach(stopFx)}
-function updateHud(){$('#playerHud').textContent=state.name||'Esploratore';$('#letterHud').innerHTML=stations.map((s,i)=>`<i class="${state.letters[i]?'won':''}">${state.letters[i]||'?'}</i>`).join('');$('#goldScore').textContent=state.gold;$('#hud').classList.toggle('show',!!state.name)}
-function reset(){Object.assign(state,{name:'',index:0,letters:[],gold:0,perfect:true});stopAmbient();clearTravelAudio();speechSynthesis?.cancel();$$('.modal,.travel-overlay').forEach(x=>{x.classList.remove('open');x.setAttribute('aria-hidden','true')});$('#playerName').value='';$('#createTicket').disabled=true;$('#hud').classList.remove('show');show('hero')}
+function updateHud(){$('#playerHud').textContent=state.name||'Esploratore';$('#letterHud').innerHTML=stations.map((s,i)=>`<i class="${state.letters[i]?'won':''}">${state.letters[i]||'?'}</i>`).join('');$('#hud').classList.toggle('show',!!state.name)}
+function reset(){Object.assign(state,{name:'',index:0,letters:[]});stopAmbient();clearTravelAudio();if('speechSynthesis' in window)speechSynthesis.cancel();$$('.modal,.travel-overlay').forEach(x=>{x.classList.remove('open');x.setAttribute('aria-hidden','true')});$('#playerName').value='';draftName='';$('#createTicket').disabled=true;$('#hud').classList.remove('show');show('hero')}
 
-$('#enterBtn').onclick=()=>{show('ticket');speak('Ciao! Sarò la tua guida. Scrivi il tuo nome e preparati a scoprire la metropolitana di Parigi.')};
+$('#enterBtn').onclick=()=>{show('ticket');speak('Ciao! Sarò la tua guida. Scrivi il tuo nome, puoi usare il pulsante Tastiera, e preparati a scoprire la metropolitana di Parigi.')};
 $('#playerName').oninput=e=>$('#createTicket').disabled=e.target.value.trim().length<2;$('#playerName').onkeydown=e=>{if(e.key==='Enter'&&!$('#createTicket').disabled)$('#createTicket').click()};
-$('#createTicket').onclick=()=>{state.name=$('#playerName').value.trim();state.index=0;state.letters=[];state.gold=0;updateHud();$('#mapName').textContent=state.name;renderMap();show('map');startAmbient();speak(`Biglietto pronto, ${state.name}. Cinque stazioni ci separano dalla Torre Eiffel.`)};
+// Tastiera incorporata: funziona con il touch, il mouse e i tasti fisici.
+const nameModal=$('#nameKeyboardModal');
+let draftName='';
+function updateNameKeyboard(){
+ const value=$('#keyboardNameValue');
+ value.textContent=draftName||'Il tuo nome';
+ value.classList.toggle('empty-name',!draftName);
+ $('#confirmName').disabled=draftName.trim().length<2;
+ $('#nameHint').textContent=draftName.trim().length<2?'Inserisci almeno 2 caratteri.':draftName.length===18?'Lunghezza massima raggiunta (18 caratteri).':'';
+}
+function openNameKeyboard(){
+ draftName=$('#playerName').value;
+ updateNameKeyboard();
+ nameModal.classList.add('open');
+ nameModal.setAttribute('aria-hidden','false');
+ nameModal.querySelector('.name-keyboard-card').focus();
+}
+function closeNameKeyboard(save){
+ if(save){
+  if(draftName.trim().length<2)return;
+  $('#playerName').value=draftName.trim();
+  $('#createTicket').disabled=false;
+ }
+ nameModal.classList.remove('open');
+ nameModal.setAttribute('aria-hidden','true');
+ (save?$('#createTicket'):$('#openNameKeyboard')).focus();
+}
+function nameKey(key,physical=false){
+ if(key==='Backspace')draftName=Array.from(draftName).slice(0,-1).join('');
+ else if(draftName.length<18){
+  const upper=!draftName||/[ '\-]$/.test(draftName);
+  draftName+=(physical?key:upper?key.toUpperCase():key.toLowerCase());
+ }
+ updateNameKeyboard();
+}
+function makeNameKeys(){
+ const groups=[['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L'],['Z','X','C','V','B','N','M'],['À','È','É','Ì','Ò','Ù','Ç','-',"'",' '],['Backspace']];
+ const container=$('#nameKeys'); 
+ groups.forEach((keys,i)=>{
+  const row=document.createElement('div');row.className='name-key-row'+(i===3?' accent-row':'');
+  if(i===4)keys.unshift('Space');
+  if(i===3)keys=keys.filter(k=>k!==' ');
+  keys.forEach(key=>{
+   const button=document.createElement('button');button.type='button';
+   button.textContent=key==='Backspace'?'⌫ Cancella':key==='Space'?'Spazio':key;
+   button.setAttribute('aria-label',key==='Backspace'?'Cancella ultimo carattere':key==='Space'?'Spazio':key);
+   if(key==='Space')button.classList.add('space-key');
+   if(key==='Backspace')button.classList.add('backspace-key');
+   button.onclick=()=>nameKey(key==='Space'?' ':key);
+   row.appendChild(button);
+  });
+  container.appendChild(row);
+ });
+}
+makeNameKeys();
+$('#openNameKeyboard').onclick=openNameKeyboard;
+$('#clearName').onclick=()=>{draftName='';updateNameKeyboard()};
+$('#cancelName').onclick=()=>closeNameKeyboard(false);
+$('#confirmName').onclick=()=>closeNameKeyboard(true);
+nameModal.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='Escape'){e.preventDefault();closeNameKeyboard(false)}
+ else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();closeNameKeyboard(true)}
+ else if(e.key==='Backspace'||(e.key.length===1&&/[\p{L}0-9 '\-]/u.test(e.key))){
+  if(e.key===' '&&e.target.tagName==='BUTTON')return;
+  e.preventDefault();nameKey(e.key,true);
+ }
+});
+
+$('#createTicket').onclick=()=>{state.name=$('#playerName').value.trim();state.index=0;state.letters=[];updateHud();$('#mapName').textContent=state.name;renderMap();show('map');startAmbient();speak(`Biglietto pronto, ${state.name}. Cinque stazioni ci separano dalla Torre Eiffel.`)};
 
 function renderMap(){const line=$('#metroLine');line.innerHTML=[...stations,{name:'Tour Eiffel',letter:'★'}].map((s,i)=>{const done=i<state.index,current=i===state.index,locked=i>state.index;return `<div class="station-node ${done?'done':''} ${current?'current':''} ${locked?'locked':''}"><div class="dot">${done?'✓':i+1}</div><small>${s.name}</small></div>`}).join('');$('#mapMessage').textContent=state.index<stations.length?`Prossima tappa: ${stations[state.index].name} · ${stations[state.index].game}`:'Hai recuperato tutte le lettere. Raggiungiamo il capolinea segreto.';$('#travelBtn').textContent=state.index<stations.length?(state.index?'Riparti con la metro':'Sali sul treno'):'Scopri il codice finale'}
 $('#travelBtn').onclick=()=>state.index<stations.length?travelToStation():openFinalCode();
 function travelToStation(){const s=stations[state.index],overlay=$('#travelOverlay');clearTravelAudio();stopAmbient();$('#nextStation').textContent=s.name;overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');playFx('close',.8);travelTimers.push(setTimeout(()=>playFx('depart',.48),350),setTimeout(()=>playFx('rail',.22),650),setTimeout(()=>playFx('chime',.7),2300),setTimeout(()=>speak(`Prochaine station : ${s.name}.`,'fr-FR'),3000),setTimeout(()=>{stopFx('rail');playFx('arrive',.55)},4700),setTimeout(()=>playFx('open',.8),5400),setTimeout(()=>{overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');openStation()},6200))}
-function openStation(){const s=stations[state.index];state.perfect=true;$('#stationNumber').textContent=`STAZIONE ${state.index+1} DI 5` ;$('#stationName').textContent=s.name;updateHud();show('game');[renderMemory,renderPuzzle,renderMonuments,renderFoods,renderDirections][state.index]()}
+function openStation(){const s=stations[state.index];$('.game-screen').classList.toggle('bistro-stage',state.index===3);$('#stationNumber').textContent=`STAZIONE ${state.index+1} DI 5` ;$('#stationName').textContent=s.name;updateHud();show('game');[renderMemory,renderPuzzle,renderMonuments,renderFoods,renderDirections][state.index]()}
 function introTemplate(icon,title,text,lesson,button='Inizia la prova'){return `<div class="challenge"><span class="kicker">IMPARA · OSSERVA · GIOCA</span><h3>${icon} ${title}</h3><p>${text}</p>${lesson}<button id="beginGame" class="primary">${button}</button></div>`}
 
 const memoryWords=[
@@ -52,7 +121,7 @@ const memoryWords=[
 ];
 function renderMemory(){const lesson=`<div class="lesson-grid memory-preview">${memoryWords.map(x=>`<button class="lesson-card photo" data-say="${x.word}" aria-label="Ascolta ${x.word}"><img src="${x.image}" alt="${x.word}"><b>${x.word}</b></button>`).join('')}</div>`;$('#gameArea').innerHTML=introTemplate('🧳','Memory della valigia','Osserva le fotografie e toccale per ascoltare il nome francese.',lesson);$$('[data-say]').forEach(b=>b.onclick=()=>speakFr(b.dataset.say));$('#beginGame').onclick=startMemory}
 function shuffled(a){return [...a].sort(()=>Math.random()-.5)}
-function startMemory(){let deck=shuffled(memoryWords.flatMap(x=>[{...x,copy:1},{...x,copy:2}])),open=[],matched=0,busy=false;$('#gameArea').innerHTML=`<div class="challenge"><span class="kicker">GARE DU NORD</span><h3>Trova le quattro coppie</h3><p>Trova due fotografie uguali. Ogni tessera pronuncia il nome dell’oggetto.</p><div id="memoryGrid" class="memory-grid">${deck.map((x,i)=>`<button class="memory-card" data-i="${i}" aria-label="Carta coperta"><span><b class="face"><img src="${x.image}" alt=""></b></span></button>`).join('')}</div><div id="memoryFound" class="memory-found" aria-live="polite">Ascolta e cerca la coppia</div></div>`;$$('.memory-card').forEach(b=>b.onclick=()=>{if(busy||b.classList.contains('flipped')||b.classList.contains('matched'))return;const i=+b.dataset.i;b.classList.add('flipped');b.setAttribute('aria-label',deck[i].word);speakFr(deck[i].word);open.push({b,i});if(open.length===2){busy=true;setTimeout(()=>{const[a,c]=open;if(deck[a.i].id===deck[c.i].id&&a.i!==c.i){a.b.classList.add('matched');c.b.classList.add('matched');matched++;$('#memoryFound').textContent=`✓ ${deck[a.i].word}`;cue('right');if(matched===4)setTimeout(()=>completeStation(),850)}else{state.perfect=false;cue('wrong');a.b.classList.remove('flipped');c.b.classList.remove('flipped');a.b.setAttribute('aria-label','Carta coperta');c.b.setAttribute('aria-label','Carta coperta')}open=[];busy=false},850)}})}
+function startMemory(){let deck=shuffled(memoryWords.flatMap(x=>[{...x,copy:1},{...x,copy:2}])),open=[],matched=0,busy=false;$('#gameArea').innerHTML=`<div class="challenge"><span class="kicker">GARE DU NORD</span><h3>Trova le quattro coppie</h3><p>Trova due fotografie uguali. Ogni tessera pronuncia il nome dell’oggetto.</p><div id="memoryGrid" class="memory-grid">${deck.map((x,i)=>`<button class="memory-card" data-i="${i}" aria-label="Carta coperta"><span><b class="face"><img src="${x.image}" alt=""></b></span></button>`).join('')}</div><div id="memoryFound" class="memory-found" aria-live="polite">Ascolta e cerca la coppia</div></div>`;$$('.memory-card').forEach(b=>b.onclick=()=>{if(busy||b.classList.contains('flipped')||b.classList.contains('matched'))return;const i=+b.dataset.i;b.classList.add('flipped');b.setAttribute('aria-label',deck[i].word);speakFr(deck[i].word);open.push({b,i});if(open.length===2){busy=true;setTimeout(()=>{const[a,c]=open;if(deck[a.i].id===deck[c.i].id&&a.i!==c.i){a.b.classList.add('matched');c.b.classList.add('matched');matched++;$('#memoryFound').textContent=`✓ ${deck[a.i].word}`;cue('right');if(matched===4)setTimeout(()=>completeStation(),850)}else{cue('wrong');a.b.classList.remove('flipped');c.b.classList.remove('flipped');a.b.setAttribute('aria-label','Carta coperta');c.b.setAttribute('aria-label','Carta coperta')}open=[];busy=false},850)}})}
 
 function renderPuzzle(){$('#gameArea').innerHTML=`<div class="challenge puzzle-intro"><span class="kicker">BASTILLE · OSSERVA</span><h3>La cartolina di Parigi</h3><p>Memorizza la scena completa. Premendo il pulsante, la cartolina si scomporrà.</p><div id="puzzlePreview" class="puzzle-preview"><img src="assets/puzzle-paris.webp" alt="Scena parigina completa"></div><button id="beginGame" class="primary">Scomponi il puzzle</button></div>`;$('#beginGame').onclick=()=>{$('#puzzlePreview').classList.add('splitting');setTimeout(startPuzzle,850)}}
 function startPuzzle(){let order=shuffled([0,1,2,3,4,5]);if(order.every((x,i)=>x===i))order=[1,0,2,3,4,5];let selected=null,moves=0;const draw=()=>{$('#gameArea').innerHTML=`<div class="challenge"><span class="kicker">BASTILLE · PUZZLE</span><h3>Ricostruisci la cartolina</h3><p>Tocca due tessere per scambiarle. Mosse: <b>${moves}</b></p><div id="puzzle" class="puzzle-grid puzzle-solo six-pieces">${order.map((tile,pos)=>`<button class="puzzle-piece paris-piece ${selected===pos?'selected':''}" data-pos="${pos}" style="background-position:${(tile%3)*50}% ${Math.floor(tile/3)*100}%" aria-label="Tessera ${pos+1}"></button>`).join('')}</div></div>`;$$('.puzzle-piece').forEach(b=>b.onclick=()=>{const p=+b.dataset.pos;if(selected===null){selected=p;draw()}else{[order[selected],order[p]]=[order[p],order[selected]];selected=null;moves++;if(order.every((x,i)=>x===i)){draw();$('#puzzle').classList.add('solved');cue('right');setTimeout(completeStation,900)}else draw()}})};draw()}
@@ -64,7 +133,7 @@ const monuments=[
  {id:'notredame',name:'Notre-Dame',kind:'cathédrale',image:'assets/monument-notredame.webp'}
 ];
 function renderMonuments(){const cards=`<div class="monument-preview">${monuments.map(x=>`<div><img src="${x.image}" alt="${x.name}"><span>${x.name}</span></div>`).join('')}</div>`;$('#gameArea').innerHTML=introTemplate('📮','Les cartes postales de Paris','Osserva quattro monumenti famosi. Nel gioco dovrai collegare ogni biglietto alla cartolina corretta.',cards,'Apri le cartoline');$('#beginGame').onclick=startMonuments}
-function startMonuments(){let selected=null,done=0;$('#gameArea').innerHTML=`<div class="challenge monument-challenge"><span class="kicker">RÉPUBLIQUE · CARTES POSTALES</span><h3>Consegna i biglietti</h3><p>Scegli un biglietto, poi la fotografia del monumento.</p><div class="monument-board"><div class="monument-tickets">${shuffled(monuments).map(x=>`<button class="monument-ticket" data-id="${x.id}" data-name="${x.name}"><small>${x.kind}</small><b>${x.name}</b></button>`).join('')}</div><div class="postcard-grid">${shuffled(monuments).map(x=>`<button class="postcard" data-target="${x.id}" aria-label="Fotografia da abbinare"><img src="${x.image}" alt=""><i>PARIS</i></button>`).join('')}</div></div></div>`;$$('.monument-ticket').forEach(b=>b.onclick=()=>{if(b.classList.contains('used'))return;$$('.monument-ticket').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selected=b;speakFr(b.dataset.name)});$$('.postcard').forEach(b=>b.onclick=()=>{if(!selected||b.classList.contains('matched'))return;if(selected.dataset.id===b.dataset.target){b.classList.add('matched');b.insertAdjacentHTML('beforeend',`<strong>✓ ${selected.dataset.name}</strong>`);selected.classList.add('used');selected.classList.remove('selected');selected=null;done++;cue('right');if(done===4)setTimeout(completeStation,1000)}else{state.perfect=false;cue('wrong');b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),450);toast('La cartolina non corrisponde. Riprova.')}})}
+function startMonuments(){let selected=null,done=0;$('#gameArea').innerHTML=`<div class="challenge monument-challenge"><span class="kicker">RÉPUBLIQUE · CARTES POSTALES</span><h3>Consegna i biglietti</h3><p>Scegli un biglietto, poi la fotografia del monumento.</p><div class="monument-board"><div class="monument-tickets">${shuffled(monuments).map(x=>`<button class="monument-ticket" data-id="${x.id}" data-name="${x.name}"><small>${x.kind}</small><b>${x.name}</b></button>`).join('')}</div><div class="postcard-grid">${shuffled(monuments).map(x=>`<button class="postcard" data-target="${x.id}" aria-label="Fotografia da abbinare"><img src="${x.image}" alt=""><i>PARIS</i></button>`).join('')}</div></div></div>`;$$('.monument-ticket').forEach(b=>b.onclick=()=>{if(b.classList.contains('used'))return;$$('.monument-ticket').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selected=b;speakFr(b.dataset.name)});$$('.postcard').forEach(b=>b.onclick=()=>{if(!selected||b.classList.contains('matched'))return;if(selected.dataset.id===b.dataset.target){b.classList.add('matched');b.insertAdjacentHTML('beforeend',`<strong>✓ ${selected.dataset.name}</strong>`);selected.classList.add('used');selected.classList.remove('selected');selected=null;done++;cue('right');if(done===4)setTimeout(completeStation,1000)}else{cue('wrong');b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),450);toast('La cartolina non corrisponde. Riprova.')}})}
 
 const foods=[
  {id:'croissant',word:'croissant',image:'assets/food-croissant.webp'},
@@ -73,8 +142,31 @@ const foods=[
  {id:'macarons',word:'macarons',image:'assets/food-macarons.webp'}
 ];
 let foodRound=0,foodOrder=[];
-function renderFoods(){const lesson=`<div class="food-preview">${foods.map(x=>`<button data-say="${x.word}"><img src="${x.image}" alt="${x.word}"><b>${x.word}</b></button>`).join('')}</div>`;$('#gameArea').innerHTML=introTemplate('🥐','Le bistrot de Paris','Tocca le specialità per ascoltarne il nome. Poi servi quattro ordinazioni.',lesson,'Apri il bistrot');$$('[data-say]').forEach(b=>b.onclick=()=>speakFr(b.dataset.say));$('#beginGame').onclick=()=>{foodRound=0;foodOrder=shuffled(foods);nextFood()}}
-function nextFood(){if(foodRound===foodOrder.length){completeStation();return}const target=foodOrder[foodRound];let checking=false;$('#gameArea').innerHTML=`<div class="challenge bistro"><span class="kicker">CHÂTELET · ORDINAZIONE ${foodRound+1}/4</span><h3>Qu’est-ce que vous désirez ?</h3><div class="bistro-bell"><button id="replayFood" aria-label="Riascolta l’ordinazione">🔊</button><span>Ascolta e servi il piatto giusto</span></div><div class="food-game">${shuffled(foods).map(x=>`<button data-food="${x.id}" aria-label="${x.word}"><img src="${x.image}" alt=""><span class="plate-shine"></span></button>`).join('')}</div></div>`;const say=()=>speakFr(target.word);$('#replayFood').onclick=say;setTimeout(say,350);$$('.food-game button').forEach(b=>b.onclick=()=>{if(checking)return;checking=true;if(b.dataset.food===target.id){b.classList.add('served');cue('right');foodRound++;setTimeout(nextFood,750)}else{state.perfect=false;cue('wrong');b.classList.add('wrong');toast('Non è questa specialità. Riascolta.');setTimeout(()=>{b.classList.remove('wrong');checking=false;say()},700)}})}
+function renderFoods(){
+ const lesson=foods.map((x,i)=>`<button class="bistro-dish" style="--dish-i:${i}" data-say="${x.word}" aria-label="Ascolta ${x.word}"><span class="dish-photo"><img src="${x.image}" alt="${x.word}"></span><b>${x.word}</b><span class="dish-audio" aria-hidden="true">♫</span></button>`).join('');
+ $('#gameArea').innerHTML=`<div class="challenge bistro-scene bistro-lesson">
+  <div class="bistro-note"><span class="bistro-kicker">LE BISTROT DE PARIS</span><h3>Bienvenue au bistrot !</h3><p>Tocca ogni specialità per ascoltare il nome in francese.</p></div>
+  <div class="bistro-counter"><div class="food-preview">${lesson}</div><button id="beginGame" class="primary bistro-start">Prendi le ordinazioni <b>›</b></button></div>
+ </div>`;
+ $$('[data-say]').forEach(b=>b.onclick=()=>{speakFr(b.dataset.say);$$('.bistro-dish').forEach(x=>x.classList.toggle('listened',x===b));});
+ $('#beginGame').onclick=()=>{foodRound=0;foodOrder=shuffled(foods);nextFood()};
+}
+function nextFood(){
+ if(foodRound===foodOrder.length){completeStation();return}
+ const target=foodOrder[foodRound];let checking=false;
+ $('#gameArea').innerHTML=`<div class="challenge bistro-scene bistro-service">
+  <div class="bistro-note"><div class="bistro-order-label"><span class="bistro-kicker">ORDINAZIONE ${foodRound+1} DI 4</span><div class="order-progress" aria-label="Ordinazione ${foodRound+1} di 4">${foods.map((_,i)=>`<i class="${i<foodRound?'done':i===foodRound?'current':''}"></i>`).join('')}</div></div><h3>Qu’est-ce que vous désirez ?</h3><button id="replayFood" class="bistro-replay" aria-label="Riascolta l’ordinazione"><span aria-hidden="true">🔊</span> Ascolta l’ordinazione</button><p id="bistroFeedback" aria-live="polite">Scegli il piatto giusto.</p></div>
+  <div class="bistro-counter"><div class="food-game">${shuffled(foods).map((x,i)=>`<button class="bistro-dish" style="--dish-i:${i}" data-food="${x.id}" aria-label="${x.word}"><span class="dish-photo"><img src="${x.image}" alt=""></span><span class="dish-check" aria-hidden="true"></span></button>`).join('')}</div></div>
+ </div>`;
+ const say=()=>speakFr(target.word);$('#replayFood').onclick=say;setTimeout(say,350);
+ $$('.food-game button').forEach(b=>b.onclick=()=>{
+  if(checking)return;checking=true;
+  const feedback=$('#bistroFeedback');
+  if(b.dataset.food===target.id){b.classList.add('served');b.querySelector('.dish-check').textContent='✓';feedback.textContent='Très bien ! Ordinazione servita.';feedback.className='good';cue('right');foodRound++;setTimeout(nextFood,850)}
+  else{cue('wrong');b.classList.add('wrong');b.querySelector('.dish-check').textContent='✕';feedback.textContent='Non è il piatto giusto. Riascolta.';feedback.className='bad';setTimeout(()=>{if(!b.isConnected)return;b.classList.remove('wrong');b.querySelector('.dish-check').textContent='';checking=false;say()},750)}
+ });
+}
+
 
 const directionWords=[
  {id:'left',label:'à gauche',phrase:'Tournez à gauche',arrow:'←'},
@@ -89,20 +181,28 @@ const directionRounds=[
 ];
 let directionStep=0;
 function renderDirections(){const lesson=`<div class="direction-intro">${directionWords.map(x=>`<button data-say="${x.phrase}"><i>${x.arrow}</i><b>${x.label}</b></button>`).join('')}</div>`;$('#gameArea').innerHTML=introTemplate('🚇','Le Couloir Secret','Impara tre indicazioni. Poi ascolta Eloise e scegli il corridoio corretto.',lesson,'Entra nel corridoio');$$('[data-say]').forEach(b=>b.onclick=()=>speakFr(b.dataset.say));$('#beginGame').onclick=()=>{directionStep=0;nextDirection()}}
-function nextDirection(){if(directionStep===directionRounds.length){completeStation();return}const round=directionRounds[directionStep],target=directionWords.find(x=>x.id===round.dir);let checking=false;$('#gameArea').innerHTML=`<div class="challenge direction-challenge"><span class="kicker">TROCADÉRO · PERCORSO ${directionStep+1}/4</span><h3>Quale strada indica Eloise?</h3><div class="direction-prompt"><button id="replayDirection" aria-label="Riascolta l’indicazione">🔊</button><span>Ascolta l’indicazione in francese</span></div><div id="routeScene" class="route-scene"><img src="${round.image}" alt="Corridoio della metropolitana con tre direzioni"><div class="route-controls">${directionWords.map(x=>`<button data-dir="${x.id}" aria-label="${x.label}"><i>${x.arrow}</i></button>`).join('')}</div><div class="route-progress">${directionRounds.map((_,i)=>`<i class="${i<directionStep?'done':i===directionStep?'current':''}"></i>`).join('')}</div></div></div>`;const say=()=>speakFr(target.phrase);$('#replayDirection').onclick=say;setTimeout(say,350);$$('.route-controls button').forEach(b=>b.onclick=()=>{if(checking)return;checking=true;const scene=$('#routeScene');if(b.dataset.dir===round.dir){cue('right');scene.classList.add('moving',`move-${round.dir}`);directionStep++;setTimeout(nextDirection,900)}else{state.perfect=false;cue('wrong');scene.classList.add('wrong-turn');toast('Direzione sbagliata. Ascolta ancora.');setTimeout(()=>{scene.classList.remove('wrong-turn');checking=false;say()},750)}})}
+function nextDirection(){if(directionStep===directionRounds.length){completeStation();return}const round=directionRounds[directionStep],target=directionWords.find(x=>x.id===round.dir);let checking=false;$('#gameArea').innerHTML=`<div class="challenge direction-challenge"><span class="kicker">TROCADÉRO · PERCORSO ${directionStep+1}/4</span><h3>Quale strada indica Eloise?</h3><div class="direction-prompt"><button id="replayDirection" aria-label="Riascolta l’indicazione">🔊</button><span>Ascolta l’indicazione in francese</span></div><div id="routeScene" class="route-scene"><img src="${round.image}" alt="Corridoio della metropolitana con tre direzioni"><div class="route-controls">${directionWords.map(x=>`<button data-dir="${x.id}" aria-label="${x.label}"><i>${x.arrow}</i></button>`).join('')}</div><div class="route-progress">${directionRounds.map((_,i)=>`<i class="${i<directionStep?'done':i===directionStep?'current':''}"></i>`).join('')}</div></div></div>`;const say=()=>speakFr(target.phrase);$('#replayDirection').onclick=say;setTimeout(say,350);$$('.route-controls button').forEach(b=>b.onclick=()=>{if(checking)return;checking=true;const scene=$('#routeScene');if(b.dataset.dir===round.dir){cue('right');scene.classList.add('moving',`move-${round.dir}`);directionStep++;setTimeout(nextDirection,900)}else{cue('wrong');scene.classList.add('wrong-turn');toast('Direzione sbagliata. Ascolta ancora.');setTimeout(()=>{scene.classList.remove('wrong-turn');checking=false;say()},750)}})}
 
-function completeStation(){const s=stations[state.index];if(state.perfect)state.gold++;state.letters[state.index]=s.letter;updateHud();cue('letter');$('#rewardLetter').textContent=s.letter;$('#rewardTitle').textContent=state.perfect?'Biglietto d’oro!':'Stazione superata!';$('#rewardText').textContent=state.perfect?`Perfetto, ${state.name}! Hai conquistato la lettera ${s.letter} senza aiuti.`:`Hai conquistato la lettera ${s.letter}. Nel prossimo viaggio puoi provare a ottenere il biglietto d’oro.`;$('#rewardModal').classList.add('open');$('#rewardModal').setAttribute('aria-hidden','false');speak(state.perfect?`Perfetto! Hai conquistato la lettera ${s.letter} e il biglietto d’oro.`:`Bravissimo! Hai conquistato la lettera ${s.letter}.`)}
+function completeStation(){
+ const s=stations[state.index];state.letters[state.index]=s.letter;updateHud();cue('letter');
+ $('#rewardLetter').textContent=s.letter;$('#rewardTitle').textContent='Lettera conquistata!';
+ $('#rewardText').textContent=`Bravo, ${state.name}! Hai completato la stazione e scoperto la lettera ${s.letter}.`;
+ $('#rewardModal').classList.add('open');$('#rewardModal').setAttribute('aria-hidden','false');
+ speak(`Bravo! Hai conquistato la lettera ${s.letter}.`);
+}
+
 $('#continueBtn').onclick=()=>{$('#rewardModal').classList.remove('open');$('#rewardModal').setAttribute('aria-hidden','true');state.index++;renderMap();show('map');speak(state.index<stations.length?'Ora raggiungiamo la prossima stazione.':'Hai tutte le lettere. Ora scopri la destinazione segreta.')};
 
 function openFinalCode(){show('code');const pool=state.letters.length===5?[...state.letters]:['R','I','S','A','P'];$('#codeSlots').innerHTML=Array.from({length:5},()=>'<i></i>').join('');$('#codePool').innerHTML=pool.map((l,i)=>`<button data-letter="${l}" data-i="${i}">${l}</button>`).join('');$('#codeFeedback').textContent='';let built='';$$('#codePool button').forEach(b=>b.onclick=()=>{built+=b.dataset.letter;b.disabled=true;const slots=$$('#codeSlots i');slots[built.length-1].textContent=b.dataset.letter;slots[built.length-1].classList.add('filled');if(!'PARIS'.startsWith(built)){cue('wrong');$('#codeFeedback').textContent='La risposta non è corretta. Le lettere tornano al loro posto.';setTimeout(openFinalCode,1000)}else if(built==='PARIS'){cue('letter');$('#codeFeedback').textContent='Indovinello risolto: PARIS!';setTimeout(showArrival,1000)}});speak('Risolvi l’indovinello e riordina le cinque lettere conquistate.')}
 
 function showArrival(){stopAmbient();show('arrival');$('#arrivalSparks').innerHTML=Array.from({length:46},(_,i)=>`<i style="--x:${4+Math.random()*92}%;--delay:${Math.random()*1.8}s;--size:${4+Math.random()*8}px;--drift:${-70+Math.random()*140}px;--c:${['#ffd36b','#fff8e9','#e43b4f','#4fbfff'][i%4]}"></i>`).join('');playFx('open',.85);setTimeout(()=>playFx('applause',.78),900);setTimeout(showFinale,6000)}
 
-function showFinale(){stopAmbient();show('finale');$('#finalTitle').textContent=`Bienvenue à Paris, ${state.name}!`;$('#finalTitle').classList.toggle('long-name',state.name.length>10);$('#finalMessage').textContent=`Hai completato cinque stazioni e conquistato ${state.gold} biglietti d’oro su 5.`;buildConfetti();drawPass();const url=`${location.origin}${location.pathname}?pass=${encodeURIComponent(state.name)}&gold=${state.gold}`;$('#qrCode').src=`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=7&data=${encodeURIComponent(url)}`;cue('letter');setTimeout(()=>speak(`Complimenti ${state.name}! Hai raggiunto la Torre Eiffel e completato il viaggio segreto.`),450)}
+function showFinale(){stopAmbient();show('finale');$('#finalTitle').textContent=`Bienvenue à Paris, ${state.name}!`;$('#finalTitle').classList.toggle('long-name',state.name.length>10);$('#finalMessage').textContent='Hai completato tutte le cinque stazioni e risolto il codice segreto!';buildConfetti();drawPass();const url=`${location.origin}${location.pathname}?pass=${encodeURIComponent(state.name)}`;if(location.protocol==='file:'){$('#qrCode').parentElement.style.display='none'}else{$('#qrCode').parentElement.style.display='';$('#qrCode').src=`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=7&data=${encodeURIComponent(url)}`};cue('letter');setTimeout(()=>speak(`Complimenti ${state.name}! Hai raggiunto la Torre Eiffel e completato il viaggio segreto.`),450)}
 function buildConfetti(){const colors=['#ffd36b','#e43b4f','#4fbfff','#fff'];$('#confetti').innerHTML=Array.from({length:70},(_,i)=>`<i style="--x:${Math.random()*100}%;--c:${colors[i%4]};--d:${3+Math.random()*3}s;--delay:${Math.random()*-5}s;--drift:${-100+Math.random()*200}px"></i>`).join('')}
-function drawPass(){const c=$('#metroPass'),x=c.getContext('2d'),name=(state.name||'Esploratore').slice(0,18);c.width=1200;c.height=720;const g=x.createLinearGradient(0,0,1200,720);g.addColorStop(0,'#082d66');g.addColorStop(.58,'#1260a5');g.addColorStop(1,'#e43b4f');x.fillStyle=g;x.fillRect(0,0,1200,720);x.fillStyle='#fff8e9';x.beginPath();x.roundRect(45,45,1110,630,35);x.fill();x.fillStyle='#082d66';x.beginPath();x.roundRect(70,70,1060,580,27);x.fill();x.strokeStyle='#ffd36b';x.lineWidth=7;x.stroke();x.fillStyle='#e43b4f';x.beginPath();x.arc(200,245,105,0,Math.PI*2);x.fill();x.strokeStyle='#fff';x.lineWidth=18;x.stroke();x.fillStyle='#fff';x.textAlign='center';x.font='900 110px Arial';x.fillText('M',200,282);x.textAlign='left';x.fillStyle='#ffd36b';x.font='900 27px Arial';x.fillText('MÉTRO PARIS · EXPLORER PASS',350,155);x.fillStyle='#fff';x.font='800 61px Georgia';x.fillText(name,350,245);x.fillStyle='#b9daf7';x.font='700 25px Arial';x.fillText('VOYAGEUR DE LA LIGNE SECRÈTE',350,290);x.fillStyle='#fff8e9';x.fillRect(110,405,980,3);x.fillStyle='#fff';x.font='800 30px Arial';x.fillText(`CODE DESTINAZIONE:  P  A  R  I  S`,110,475);x.fillStyle='#ffd36b';x.font='900 36px Arial';x.fillText(`${state.gold}/5 BIGLIETTI D’ORO`,110,545);x.fillStyle='#b9daf7';x.font='700 22px Arial';x.fillText('OPEN DAY DI FRANCESE · VOYAGE ACCOMPLI · 2026',110,605);x.fillStyle='#e43b4f';for(let i=0;i<5;i++){x.beginPath();x.arc(865+i*52,525,18,0,Math.PI*2);x.fillStyle=i<state.gold?'#ffd36b':'#315c89';x.fill()}}
-function showPassOnly(name,gold){state.name=name;state.gold=gold;$('#hud').classList.remove('show');show('finale');$('#finalTitle').textContent=`La carta di ${name}`;$('#finalMessage').textContent=`Métro Paris Explorer · ${gold} biglietti d’oro su 5.`;$('#qrCode').parentElement.style.display='none';drawPass()}
+function drawPass(){const c=$('#metroPass'),x=c.getContext('2d'),name=(state.name||'Esploratore').slice(0,18);c.width=1200;c.height=720;const g=x.createLinearGradient(0,0,1200,720);g.addColorStop(0,'#082d66');g.addColorStop(.58,'#1260a5');g.addColorStop(1,'#e43b4f');x.fillStyle=g;x.fillRect(0,0,1200,720);x.fillStyle='#fff8e9';x.beginPath();x.roundRect(45,45,1110,630,35);x.fill();x.fillStyle='#082d66';x.beginPath();x.roundRect(70,70,1060,580,27);x.fill();x.strokeStyle='#ffd36b';x.lineWidth=7;x.stroke();x.fillStyle='#e43b4f';x.beginPath();x.arc(200,245,105,0,Math.PI*2);x.fill();x.strokeStyle='#fff';x.lineWidth=18;x.stroke();x.fillStyle='#fff';x.textAlign='center';x.font='900 110px Arial';x.fillText('M',200,282);x.textAlign='left';x.fillStyle='#ffd36b';x.font='900 27px Arial';x.fillText('MÉTRO PARIS · EXPLORER PASS',350,155);x.fillStyle='#fff';x.font='800 61px Georgia';x.fillText(name,350,245);x.fillStyle='#b9daf7';x.font='700 25px Arial';x.fillText('VOYAGEUR DE LA LIGNE SECRÈTE',350,290);x.fillStyle='#fff8e9';x.fillRect(110,405,980,3);x.fillStyle='#fff';x.font='800 30px Arial';x.fillText(`CODE DESTINAZIONE:  P  A  R  I  S`,110,475);x.fillStyle='#ffd36b';x.font='900 36px Arial';x.fillText('5 STAZIONI COMPLETATE',110,545);x.fillStyle='#b9daf7';x.font='700 22px Arial';x.fillText('OPEN DAY DI FRANCESE · VOYAGE ACCOMPLI · 2026',110,605)}
+function showPassOnly(name){state.name=name;$('#hud').classList.remove('show');show('finale');$('#finalTitle').textContent=`La carta di ${name}`;$('#finalMessage').textContent='Métro Paris Explorer · Voyage accompli !';$('#qrCode').parentElement.style.display='none';drawPass()}
+
 $('#downloadPass').onclick=()=>{const a=document.createElement('a'),safe=(state.name||'esploratore').toLowerCase().replace(/[^a-z0-9à-ÿ]+/gi,'-');a.download=`metro-paris-explorer-${safe}.png`;a.href=$('#metroPass').toDataURL('image/png');a.click();toast('Carta scaricata!')};$('#restartBtn').onclick=reset;$('#logo').onclick=reset;
-$('#voiceBtn').onclick=()=>{state.voice=!state.voice;$('#voiceBtn').setAttribute('aria-pressed',state.voice);$('#voiceBtn').classList.toggle('on',state.voice);if(!state.voice)speechSynthesis?.cancel();else speak('Voce attiva.')};$('#soundBtn').onclick=()=>{state.sound=!state.sound;$('#soundBtn').setAttribute('aria-pressed',state.sound);$('#soundBtn').classList.toggle('on',state.sound);if(state.sound)startAmbient();else{stopAmbient();clearTravelAudio()}};$('#fullBtn').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{toast('Schermo intero non disponibile')}};
+$('#voiceBtn').onclick=()=>{state.voice=!state.voice;$('#voiceBtn').setAttribute('aria-pressed',state.voice);$('#voiceBtn').classList.toggle('on',state.voice);if(!state.voice){if('speechSynthesis' in window)speechSynthesis.cancel()}else speak('Voce attiva.')};$('#soundBtn').onclick=()=>{state.sound=!state.sound;$('#soundBtn').setAttribute('aria-pressed',state.sound);$('#soundBtn').classList.toggle('on',state.sound);if(state.sound)startAmbient();else{stopAmbient();clearTravelAudio()}};$('#fullBtn').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{toast('Schermo intero non disponibile')}};
 $('#voiceBtn').classList.add('on');$('#soundBtn').classList.add('on');
-const params=new URLSearchParams(location.search),pass=params.get('pass');if(pass)showPassOnly(pass.trim().slice(0,18)||'Esploratore',Math.max(0,Math.min(5,+params.get('gold')||0)));if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+const params=new URLSearchParams(location.search),pass=params.get('pass');if(pass)showPassOnly(pass.trim().slice(0,18)||'Esploratore');if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
