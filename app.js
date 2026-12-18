@@ -110,7 +110,7 @@ $('#createTicket').onclick=()=>{state.name=$('#playerName').value.trim();state.i
 function renderMap(){const line=$('#metroLine');line.innerHTML=[...stations,{name:'Tour Eiffel',letter:'★'}].map((s,i)=>{const done=i<state.index,current=i===state.index,locked=i>state.index;return `<div class="station-node ${done?'done':''} ${current?'current':''} ${locked?'locked':''}"><div class="dot">${done?'✓':i+1}</div><small>${s.name}</small></div>`}).join('');$('#mapMessage').textContent=state.index<stations.length?`Prossima tappa: ${stations[state.index].name} · ${stations[state.index].game}`:'Hai recuperato tutte le lettere. Raggiungiamo il capolinea segreto.';$('#travelBtn').textContent=state.index<stations.length?(state.index?'Riparti con la metro':'Sali sul treno'):'Scopri il codice finale'}
 $('#travelBtn').onclick=()=>state.index<stations.length?travelToStation():openFinalCode();
 function travelToStation(){const s=stations[state.index],overlay=$('#travelOverlay');clearTravelAudio();stopAmbient();$('#nextStation').textContent=s.name;overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');playFx('close',.8);travelTimers.push(setTimeout(()=>playFx('depart',.48),350),setTimeout(()=>playFx('rail',.22),650),setTimeout(()=>playFx('chime',.7),2300),setTimeout(()=>speak(`Prochaine station : ${s.name}.`,'fr-FR'),3000),setTimeout(()=>{stopFx('rail');playFx('arrive',.55)},4700),setTimeout(()=>playFx('open',.8),5400),setTimeout(()=>{overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');openStation()},6200))}
-function openStation(){const s=stations[state.index];$('.game-screen').classList.toggle('bistro-stage',state.index===3);$('.game-screen').classList.toggle('memory-stage',state.index===0);$('.game-screen').classList.toggle('direction-stage',state.index===4);$('#stationNumber').textContent=`STAZIONE ${state.index+1} DI 5` ;$('#stationName').textContent=s.name;updateHud();show('game');[renderMemory,renderPuzzle,renderMonuments,renderFoods,renderDirections][state.index]()}
+function openStation(){const s=stations[state.index];$('.game-screen').classList.toggle('bistro-stage',state.index===3);$('.game-screen').classList.toggle('memory-stage',state.index===0);$('.game-screen').classList.toggle('direction-stage',state.index===4);$('.game-screen').classList.toggle('post-stage',state.index===2);$('#stationNumber').textContent=`STAZIONE ${state.index+1} DI 5` ;$('#stationName').textContent=s.name;updateHud();show('game');[renderMemory,renderPuzzle,renderMonuments,renderFoods,renderDirections][state.index]()}
 function introTemplate(icon,title,text,lesson,button='Inizia la prova'){return `<div class="challenge"><span class="kicker">IMPARA · OSSERVA · GIOCA</span><h3>${icon} ${title}</h3><p>${text}</p>${lesson}<button id="beginGame" class="primary">${button}</button></div>`}
 
 const memoryWords=[
@@ -151,8 +151,48 @@ const monuments=[
  {id:'louvre',name:'le Louvre',kind:'musée',image:'assets/monument-louvre.webp'},
  {id:'notredame',name:'Notre-Dame',kind:'cathédrale',image:'assets/monument-notredame.webp'}
 ];
-function renderMonuments(){const cards=`<div class="monument-preview">${monuments.map(x=>`<div><img src="${x.image}" alt="${x.name}"><span>${x.name}</span></div>`).join('')}</div>`;$('#gameArea').innerHTML=introTemplate('📮','Les cartes postales de Paris','Osserva quattro monumenti famosi. Nel gioco dovrai collegare ogni biglietto alla cartolina corretta.',cards,'Apri le cartoline');$('#beginGame').onclick=startMonuments}
-function startMonuments(){let selected=null,done=0;$('#gameArea').innerHTML=`<div class="challenge monument-challenge"><span class="kicker">RÉPUBLIQUE · CARTES POSTALES</span><h3>Consegna i biglietti</h3><p>Scegli un biglietto, poi la fotografia del monumento.</p><div class="monument-board"><div class="monument-tickets">${shuffled(monuments).map(x=>`<button class="monument-ticket" data-id="${x.id}" data-name="${x.name}"><small>${x.kind}</small><b>${x.name}</b></button>`).join('')}</div><div class="postcard-grid">${shuffled(monuments).map(x=>`<button class="postcard" data-target="${x.id}" aria-label="Fotografia da abbinare"><img src="${x.image}" alt=""><i>PARIS</i></button>`).join('')}</div></div></div>`;$$('.monument-ticket').forEach(b=>b.onclick=()=>{if(b.classList.contains('used'))return;$$('.monument-ticket').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selected=b;speakFr(b.dataset.name)});$$('.postcard').forEach(b=>b.onclick=()=>{if(!selected||b.classList.contains('matched'))return;if(selected.dataset.id===b.dataset.target){b.classList.add('matched');b.insertAdjacentHTML('beforeend',`<strong>✓ ${selected.dataset.name}</strong>`);selected.classList.add('used');selected.classList.remove('selected');selected=null;done++;cue('right');if(done===4)setTimeout(completeStation,1000)}else{cue('wrong');b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),450);toast('La cartolina non corrisponde. Riprova.')}})}
+function renderMonuments(){
+ const cards=monuments.map((x,i)=>`<button class="postal-photo postal-study" data-say="${x.name}" style="--post-i:${i}" aria-label="Ascolta ${x.name}"><span class="postal-image"><img src="${x.image}" alt="${x.name}"></span><span class="postal-caption"><span><small>${x.kind}</small><b>${x.name}</b></span><i class="postal-listen" aria-hidden="true">♫</i></span></button>`).join('');
+ $('#gameArea').innerHTML=`<div class="challenge postal-scene postal-intro">
+ <div class="postal-heading"><span class="postal-emblem" aria-hidden="true">✉</span><div><h3>Les cartes postales de Paris</h3><p>Tocca le cartoline per ascoltare i nomi dei monumenti e memorizzarli.</p></div></div>
+ <div class="postal-album"><div class="postal-gallery">${cards}</div><div class="postal-album-footer"><button id="beginGame" class="primary postal-start">Consegna le cartoline <span aria-hidden="true">›</span></button></div></div>
+ </div>`;
+ $$('.postal-study').forEach(b=>b.onclick=()=>{speakFr(b.dataset.say);$$('.postal-study').forEach(x=>x.classList.toggle('listened',x===b))});
+ $('#beginGame').onclick=startMonuments;
+}
+function startMonuments(){
+ let selected=null,done=0;
+ const tickets=shuffled(monuments).map((x,i)=>`<button class="monument-ticket postal-address" data-id="${x.id}" data-name="${x.name}" aria-pressed="false" style="--post-i:${i}"><span class="address-lines"><small>${x.kind}</small><b>${x.name}</b></span><span class="address-stamp" aria-hidden="true">✉</span></button>`).join('');
+ const cards=shuffled(monuments).map((x,i)=>`<button class="postcard postal-photo postal-destination" data-target="${x.id}" aria-label="Fotografia ${i+1} da abbinare" style="--post-i:${i}"><span class="postal-image"><img src="${x.image}" alt=""><span class="postal-delivered" aria-hidden="true"><span>✓</span>LIVRÉE</span></span><span class="postal-caption"><span class="postal-place">PARIS <small>• FRANCE</small></span><span class="postal-destination-number">✉</span></span></button>`).join('');
+ $('#gameArea').innerHTML=`<div class="challenge postal-scene postal-play">
+ <div class="postal-heading"><span class="postal-emblem" aria-hidden="true">✉</span><div><h3>Consegna le cartoline</h3><p>Scegli il destinatario, poi tocca la fotografia del monumento.</p></div><div class="postal-progress"><span id="postalCount" aria-live="polite">0 / 4</span><small>CONSEGNATE</small><div class="postal-progress-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div></div>
+ <div class="postal-album postal-desk"><div class="postal-desk-label">Destinatari</div><div class="postal-addresses">${tickets}</div><div class="postal-status" id="postalStatus" role="status">Scegli un destinatario.</div><div class="postal-gallery postal-destinations">${cards}</div></div>
+ </div>`;
+ const scene=$('.postal-play'),status=$('#postalStatus');
+ $$('.postal-address').forEach(b=>b.onclick=()=>{
+  if(b.disabled)return;
+  $$('.postal-address').forEach(x=>{x.classList.remove('selected');x.setAttribute('aria-pressed','false')});
+  b.classList.add('selected');b.setAttribute('aria-pressed','true');selected=b;
+  scene.classList.add('has-address');status.textContent='Consegna a '+b.dataset.name+' : tocca la fotografia corretta.';speakFr(b.dataset.name);
+ });
+ $$('.postal-destination').forEach(b=>b.onclick=()=>{
+  if(b.disabled)return;
+  if(!selected){status.textContent='Prima scegli uno dei destinatari.';toast('Scegli prima un destinatario.');return}
+  if(selected.dataset.id===b.dataset.target){
+   const name=selected.dataset.name;
+   b.classList.add('matched');b.disabled=true;b.setAttribute('aria-label','Cartolina consegnata a '+name);
+   $('.postal-place',b).textContent=name;selected.classList.add('used');selected.classList.remove('selected');selected.setAttribute('aria-pressed','false');selected.disabled=true;selected=null;
+   scene.classList.remove('has-address');done++;
+   $('#postalCount').textContent=done+' / '+monuments.length;$$('.postal-progress-dots i').forEach((el,i)=>el.classList.toggle('done',i<done));
+   cue('right');status.textContent=done===monuments.length?'Bravo ! Tutte le cartoline sono state consegnate.':'Bravo ! Consegna riuscita. Scegli il prossimo destinatario.';
+   if(done===monuments.length)setTimeout(()=>{if(state.index===2&&scene.isConnected&&$('.game-screen').classList.contains('active'))completeStation()},1250);
+  }else{
+   cue('wrong');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),450);
+   status.textContent='Non è il monumento giusto. Riprova!';
+  }
+ });
+}
+
 
 const foods=[
  {id:'croissant',word:'croissant',image:'assets/food-croissant.webp'},
